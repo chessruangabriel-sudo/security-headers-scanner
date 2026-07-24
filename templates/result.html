@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultado da Análise - Security Headers Scanner</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .container { margin-top: 2rem; margin-bottom: 2rem; }
+        .result-card { box-shadow: 0 4px 6px rgba(0,0,0,.1); }
+        .grade { font-size: 3rem; font-weight: bold; text-align: center; }
+        .grade.A { color: #28a745; }
+        .grade.B { color: #28a745; }
+        .grade.C { color: #ffc107; }
+        .grade.D { color: #fd7e14; }
+        .grade.F { color: #dc3545; }
+        .header-present { color: #28a745; }
+        .header-absent { color: #dc3545; }
+        .cookie-flag { display: inline-block; padding: 2px 6px; margin: 2px; font-size: 0.8em; border-radius: 3px; }
+        .cookie-flag.true { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .cookie-flag.false { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-md-center">
+            <div class="col-md-10">
+                <div class="card result-card">
+                    <div class="card-header bg-primary text-white">
+                        <h2 class="mb-0">Resultado da Análise de Security Headers</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-4">
+                            <div class="col-md-8">
+                                <h3>{{ r.url_analisada }}</h3>
+                                <p><strong>Status Code:</strong> {{ r.status_code }}</p>
+                                <p><strong>Servidor:</strong> {{ r.servidor }}</p>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="grade {{ r.nota|lower }}">{{ r.nota }}</div>
+                                <p class="mb-0">Pontuação: {{ r.pontuacao }}/100</p>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <h5>Headers de Segurança Analisados:</h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Header</th>
+                                        <th>Presente</th>
+                                        <th>Valor</th>
+                                        <th>Pontos</th>
+                                        <th>Descrição</th>
+                                        <th>Recomendação</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for nome, info in r.headers_analisados.items() %}
+                                    <tr>
+                                        <td><strong>{{ nome }}</strong></td>
+                                        <td>
+                                            {% if info.present %}
+                                                <span class="badge bg-success">Sim</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Não</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if info.valor %}
+                                                <code>{{ info.valor|truncate(50) }}</code>
+                                            {% else %}
+                                                <span class="text-muted">Não definido</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ info.pontos }}/{{ info.peso_maximo }}</td>
+                                        <td>{{ info.descricao }}</td>
+                                        <td>{{ info.recomendacao }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <hr>
+
+                        <h5>Análise de Cookies:</h5>
+                        {% if r.cookies.presente %}
+                            <div class="row mb-3">
+                                <div class="col">
+                                    <p><strong>Flags de segurança encontradas:</strong></p>
+                                    {% for flag, presente in r.cookies.flags.items() %}
+                                        <span class="cookie-flag {{ presente|lower }}">{{ flag }}: {% if presente %}Sim{% else %}Não{% endif %}</span>
+                                    {% endfor %}
+                                </div>
+                                <div class="col">
+                                    <p><strong>Pontuação:</strong> {{ r.cookies.pontos }}/{{ HEADER_WEIGHTS.Set-Cookie }}</p>
+                                    <p><strong>Detalhes:</strong> {{ r.cookies.detalhes }}</p>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                <strong>Nenhum cookie definido nesta resposta.</strong>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('index') }}" class="btn btn-outline-primary me-2">Nova Análise</a>
+                            <a href="javascript:window.print()" class="btn btn-outline-secondary">Imprimir Resultado</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
