@@ -6,7 +6,7 @@ Analisa os headers HTTP de segurança de qualquer site público.
 
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import Flask, render_template, request, redirect, url_for, flash
 from dotenv import load_dotenv
@@ -19,6 +19,16 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-troque-em-producao")
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "history.db")
+
+
+def limpar_historico_antigo(minutos=20):
+    """Remove registros de histórico mais antigos que o número especificado de minutos."""
+    conn = sqlite3.connect(DB_PATH)
+    data_limite = datetime.utcnow() - timedelta(minutes=minutos)
+    data_limite_iso = data_limite.isoformat()
+    conn.execute("DELETE FROM scans WHERE data < ?", (data_limite_iso,))
+    conn.commit()
+    conn.close()
 
 
 def init_db():
@@ -34,11 +44,22 @@ def init_db():
         )
         """
     )
+    # Criar índice na coluna data para melhorar desempenho da limpeza
+    conn.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_scans_data ON scans(data)
+        """
+    )
     conn.commit()
     conn.close()
+    # Limpar histórico antigo ao iniciar o banco de dados
+    limpar_historico_antigo()
 
 
 def salvar_scan(url: str, nota: str, pontuacao: int):
+    # Limpar registros mais antigos que 20 minutos antes de salvar novo
+    limpar_historico_antigo(20)
+
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
         "INSERT INTO scans (url, nota, pontuacao, data) VALUES (?, ?, ?, ?)",
@@ -49,6 +70,9 @@ def salvar_scan(url: str, nota: str, pontuacao: int):
 
 
 def buscar_historico(limite: int = 10):
+    # Limpar registros mais antigos que 20 minutos antes de buscar
+    limpar_historico_antigo(20)
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     linhas = conn.execute(
